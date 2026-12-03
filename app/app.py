@@ -25,7 +25,7 @@ app.teardown_appcontext(db.close_db)
 # ---- auth settings
 ALLOWED_EMAIL_DOMAIN = "up.edu.ph"          # only emails @up.edu.ph may register or log in
 ADMIN_ROLES = ("admin", "personnel")        # these roles log in at /admin/login only
-USER_ROLE = "user"                          # role given to self-registered accounts (must be a valid app_user.role value)
+USER_ROLE = "student"                       # role given to self-registered accounts (must be a value of the app_user.role ENUM)
 MIN_PASSWORD_LEN = 8
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+$")
 DUMMY_HASH = generate_password_hash("not-a-real-password")   # compared against when the email is unknown, so timing doesn't reveal which emails exist
@@ -135,7 +135,10 @@ def authenticate(email_raw, password, admin):
     email = clean_email(email_raw)
     u = db.query("SELECT user_id, role, password_hash FROM app_user WHERE email=%s", (email,), one=True) if email else None
     stored = u["password_hash"] if u and u["password_hash"] else None
-    ok = check_password_hash(stored or DUMMY_HASH, password or "")
+    try:
+        ok = check_password_hash(stored or DUMMY_HASH, password or "")
+    except ValueError:                           # placeholder/garbage in the password_hash column
+        ok = False
     if not (u and stored and ok):
         return None
     if (u["role"] in ADMIN_ROLES) != admin:      # right password, wrong login page
@@ -197,7 +200,8 @@ def logout():
 
 @app.cli.command("create-account")
 @click.argument("email")
-@click.option("--role", default="admin", show_default=True, help="admin, personnel, or the regular user role")
+@click.option("--role", default="admin", show_default=True,
+              type=click.Choice(["student", "faculty", "staff", "personnel", "admin"]))
 @click.option("--first-name", default="Admin", show_default=True)
 @click.option("--last-name", default="User", show_default=True)
 @click.password_option()
