@@ -1,7 +1,7 @@
 @echo off
 REM Rebuilds the local 'lfms' database from the 0*.sql files. DEV ONLY (drops the DB first).
 cd /d "%~dp0"
-set MYSQL=C:\xampp\mysql\bin\mysql.exe
+set MYSQL=D:\College Stuff - Matt\DS 187\XAMPP\mysql\bin\mysql.exe
 if not exist "%MYSQL%" (
   echo Could not find %MYSQL%
   echo Edit the MYSQL line in this file to match your XAMPP install folder.
