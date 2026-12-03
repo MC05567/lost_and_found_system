@@ -214,14 +214,15 @@ def create_account(email, role, first_name, last_name, password):
     if len(password) < MIN_PASSWORD_LEN:
         raise click.ClickException(f"Password must be at least {MIN_PASSWORD_LEN} characters.")
     pw_hash = generate_password_hash(password)
-    if db.query("SELECT 1 FROM app_user WHERE email=%s", (addr,)):
-        db.execute("UPDATE app_user SET password_hash=%s, role=%s WHERE email=%s", (pw_hash, role, addr))
-        click.echo(f"Updated {addr} (role: {role}).")
-    else:
-        db.execute("INSERT INTO app_user (first_name, last_name, email, password_hash, role) VALUES (%s,%s,%s,%s,%s)",
-                   (first_name, last_name, addr, pw_hash, role))
-        click.echo(f"Created {addr} (role: {role}).")
-    db.commit()
+    with app.test_request_context():             # db.get_db() reads the session, which needs a request context
+        if db.query("SELECT 1 FROM app_user WHERE email=%s", (addr,)):
+            db.execute("UPDATE app_user SET password_hash=%s, role=%s WHERE email=%s", (pw_hash, role, addr))
+            click.echo(f"Updated {addr} (role: {role}).")
+        else:
+            db.execute("INSERT INTO app_user (first_name, last_name, email, password_hash, role) VALUES (%s,%s,%s,%s,%s)",
+                       (first_name, last_name, addr, pw_hash, role))
+            click.echo(f"Created {addr} (role: {role}).")
+        db.commit()
 
 
 # ------------------------------------------- search + filtering (public)
